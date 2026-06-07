@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Iceland Road Trip 2026</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #0d1117; color: #e6edf3; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+    header {
+      background: linear-gradient(135deg, #1a3a4a 0%, #0d2233 100%);
+      padding: 16px 24px;
+      border-bottom: 2px solid #1e4d6b;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-shrink: 0;
+    }
+    header h1 { font-size: 1.4rem; font-weight: 700; color: #7dd3fc; }
+    header p { color: #94a3b8; margin-top: 2px; font-size: 0.82rem; }
+    .dates { font-size: 0.8rem; color: #64748b; text-align: right; }
+
+    .main { display: flex; flex: 1; overflow: hidden; }
+    #map { flex: 1; }
+
+    .sidebar {
+      width: 370px;
+      background: #0d1117;
+      border-left: 1px solid #21262d;
+      overflow-y: auto;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .gmaps-banner {
+      background: #12243a;
+      border-bottom: 1px solid #1e3a5f;
+      padding: 10px 14px;
+      font-size: 0.78rem;
+      color: #94a3b8;
+      flex-shrink: 0;
+    }
+    .gmaps-banner strong { color: #7dd3fc; }
+    .gmaps-banner a {
+      display: inline-block;
+      margin-top: 6px;
+      background: #4285F4;
+      color: white;
+      padding: 5px 12px;
+      border-radius: 5px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.75rem;
+    }
+    .gmaps-banner a:hover { background: #3367d6; }
+
+    .direction-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      background: #0f1f2e;
+      border-bottom: 1px solid #21262d;
+      font-size: 0.73rem;
+      color: #64748b;
+      flex-shrink: 0;
+    }
+    .arrow { color: #7dd3fc; font-size: 0.9rem; }
+
+    #day-cards { flex: 1; }
+
+    .day-card {
+      border-bottom: 1px solid #21262d;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .day-card:hover { background: #161b22; }
+    .day-card.active { background: #1c2333; }
+
+    .day-header {
+      display: flex;
+      align-items: center;
+      padding: 10px 14px;
+      gap: 10px;
+    }
+    .day-dot {
+      width: 13px; height: 13px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 2px solid rgba(255,255,255,0.25);
+    }
+    .day-meta { flex: 1; min-width: 0; }
+    .day-title { font-weight: 600; font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .day-subtitle { font-size: 0.72rem; color: #64748b; margin-top: 1px; }
+    .day-date { font-size: 0.7rem; color: #4b5563; white-space: nowrap; flex-shrink: 0; }
+
+    .day-body { padding: 0 14px 12px 37px; display: none; }
+    .day-card.active .day-body { display: block; }
+
+    .spot-list { list-style: none; margin-top: 4px; }
+    .spot-list li {
+      display: flex; align-items: flex-start; gap: 7px;
+      padding: 4px 0;
+      font-size: 0.8rem;
+      color: #c9d1d9;
+      border-bottom: 1px solid #161b22;
+    }
+    .spot-list li:last-child { border-bottom: none; }
+    .spot-icon { font-size: 0.82rem; flex-shrink: 0; margin-top: 1px; }
+    .spot-name { flex: 1; line-height: 1.3; }
+
+    .badge {
+      font-size: 0.62rem;
+      padding: 1px 5px;
+      border-radius: 8px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .badge-must { background: #7f1d1d; color: #fca5a5; }
+    .badge-camp { background: #14532d; color: #86efac; }
+    .badge-warn { background: #78350f; color: #fcd34d; }
+
+    .camp-label {
+      margin-top: 8px;
+      padding: 5px 8px;
+      background: #0f2d1a;
+      border: 1px solid #14532d;
+      border-radius: 5px;
+      font-size: 0.75rem;
+      color: #86efac;
+    }
+    .camp-label span { color: #4ade80; font-weight: 600; }
+
+    .gmaps-day {
+      display: inline-block;
+      margin-top: 7px;
+      background: #1e3a5f;
+      color: #93c5fd;
+      padding: 4px 10px;
+      border-radius: 5px;
+      text-decoration: none;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .gmaps-day:hover { background: #2563eb; color: white; }
+
+    .long-day-note {
+      margin-top: 6px;
+      padding: 4px 8px;
+      background: #1c1407;
+      border: 1px solid #78350f;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      color: #fcd34d;
+    }
+
+    .legend {
+      padding: 10px 14px;
+      border-top: 1px solid #21262d;
+      font-size: 0.72rem;
+      color: #64748b;
+      flex-shrink: 0;
+    }
+    .legend-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; margin-top: 4px; }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: #0d1117; }
+    ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🇮🇸 Iceland Road Trip 2026</h1>
+    <p>Campervan · Jun 13–21</p>
+  </div>
+  <div class="dates">
+    Pick up: Jun 13, 01:30<br>
+    Drop off: Jun 21, 21:30
+  </div>
+</header>
+
+<div class="main">
+  <div id="map"></div>
+  <div class="sidebar">
+
+    <div class="gmaps-banner">
+      <strong>Full Ring Road — Google Maps</strong><br>
+      <a href="https://www.google.com/maps/dir/Keflavik+International+Airport/Reykjavik+Iceland/Akranes+Iceland/Budardalur+Iceland/Skagastrond+Iceland/Husavik+Iceland/Lake+Myvatn+Iceland/Modrudalur+Iceland/Egilsstadir+Iceland/Vik+i+Myrdal+Iceland" target="_blank">▶ Open Full Route in Google Maps</a>
+    </div>
+
+    <div class="direction-badge">
+      <span class="arrow">▲</span> North
+      <span class="arrow" style="margin-left:4px">▶</span> East
+      <span class="arrow" style="margin-left:4px">▼</span> South
+      <span class="arrow" style="margin-left:4px">↩</span> Reykjavik → Keflavik
+    </div>
+
+    <div id="day-cards"></div>
+
+    <div class="legend">
+      <div style="font-weight:600; color:#94a3b8; margin-bottom:4px;">Legend</div>
+      <div class="legend-grid">
+        <div class="legend-item"><div class="legend-dot" style="background:#22c55e"></div> Campsite (your list)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div> Day stop</div>
+        <div class="legend-item"><span style="font-size:0.9rem">🐋</span> Whale Watch (book!)</div>
+        <div class="legend-item"><span style="font-size:0.9rem">🌋</span> Lava Show (book!)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const days = [
+  {
+    date: "Jun 13",
+    label: "Arrival Night",
+    title: "Arrive → Rest",
+    color: "#6366f1",
+    camp: "Sandgerði Camping",
+    campCoords: [64.018, -22.718],
+    gmaps: "https://www.google.com/maps/dir/Keflavik+International+Airport/Sandgerdi+Camping+Iceland",
+    spots: [
+      { name: "Keflavik Airport — pick up camper 01:30", coords: [63.985, -22.606], icon: "✈️", badge: null },
+      { name: "Sandgerði Camping", coords: [64.018, -22.718], icon: "⛺", badge: "camp" }
+    ]
+  },
+  {
+    date: "Jun 14",
+    label: "Day 1 — ▲ North begins",
+    title: "Garður + Reykjavik City",
+    color: "#0ea5e9",
+    camp: "Akranes tjaldsvæði",
+    campCoords: [64.323, -22.079],
+    gmaps: "https://www.google.com/maps/dir/Sandgerdi+Iceland/Gardur+Lighthouse+Iceland/Hallgrimskirkja+Reykjavik/Skolavordustigur+Reykjavik/Akranes+Iceland",
+    spots: [
+      { name: "Garður Lighthouse", coords: [64.083, -22.690], icon: "🔦", badge: null },
+      { name: "Hallgrímskirkja", coords: [64.142, -21.926], icon: "⛪", badge: "must" },
+      { name: "Skólavörðustígur — Rainbow Street", coords: [64.141, -21.923], icon: "🌈", badge: "must" },
+      { name: "Seaview from Reykjavik", coords: [64.151, -21.945], icon: "🌊", badge: "must" },
+      { name: "Kermóafoss Waterfall", coords: [64.155, -21.977], icon: "💧", badge: "must" },
+      { name: "Akranes tjaldsvæði", coords: [64.323, -22.079], icon: "⛺", badge: "camp" }
+    ]
+  },
+  {
+    date: "Jun 15",
+    label: "Day 2 — ▲ North",
+    title: "Borgarfjörður → Grábrók → Búðardalur",
+    color: "#10b981",
+    camp: "Búðardalur tjaldsvæði",
+    campCoords: [65.067, -21.783],
+    gmaps: "https://www.google.com/maps/dir/Akranes+Iceland/Borgarnes+Iceland/Grabrók+Crater+Iceland/Nordurárdalur+Iceland/Budararfoss+Iceland/Budardalur+Iceland",
+    spots: [
+      { name: "Borgarfjarðarhöfn (harbour viewpoint)", coords: [64.540, -22.008], icon: "⚓", badge: "must" },
+      { name: "Grábrók Crater", coords: [64.780, -21.407], icon: "🌋", badge: "must" },
+      { name: "Norðurárdalur Valley", coords: [64.900, -20.850], icon: "🏞️", badge: "must" },
+      { name: "Búðarárfoss", coords: [65.050, -21.600], icon: "💧", badge: "must" },
+      { name: "Búðardalur tjaldsvæði", coords: [65.067, -21.783], icon: "⛺", badge: "camp" }
+    ]
+  },
+  {
+    date: "Jun 16",
+    label: "Day 3 — ▲ North",
+    title: "Skalabrekkufoss → Skagaströnd",
+    color: "#f59e0b",
+    camp: "Skagaströnd tjaldsvæði",
+    campCoords: [65.818, -20.310],
+    gmaps: "https://www.google.com/maps/dir/Budardalur+Iceland/Skalabrekkufoss+Iceland/Skagastrond+Iceland",
+    spots: [
+      { name: "Skalabrekkufoss Waterfall", coords: [65.150, -20.500], icon: "💧", badge: "must" },
+      { name: "Skagaströnd tjaldsvæði", coords: [65.818, -20.310], icon: "⛺", badge: "camp" }
+    ]
+  },
+  {
+    date: "Jun 17",
+    label: "Day 4 — ▲ North → 🐋",
+    title: "Goðafoss → Húsavík Whale Watching",
+    color: "#06b6d4",
+    camp: "Húsavík Campground (3M24+PC4)",
+    campCoords: [66.050, -17.320],
+    gmaps: "https://www.google.com/maps/dir/Skagastrond+Iceland/Godafoss+Iceland/Husavik+Iceland",
+    spots: [
+      { name: "Goðafoss Waterfall", coords: [65.682, -17.550], icon: "💧", badge: "must" },
+      { name: "🐋 WHALE WATCHING — HÚSAVÍK (book ahead!)", coords: [66.044, -17.338], icon: "🐋", badge: "must" },
+      { name: "Ljósavatn", coords: [65.720, -17.420], icon: "🌊", badge: "must" },
+      { name: "Húsavík Campground (3M24+PC4)", coords: [66.050, -17.320], icon: "⛺", badge: "camp" }
+    ]
+  },
+  {
+    date: "Jun 18",
+    label: "Day 5 — ▶ East begins",
+    title: "Mývatn → Möðrudalur",
+    color: "#8b5cf6",
+    camp: "Campground Fjalladyrd / Möðrudalur",
+    campCoords: [65.357, -15.975],
+    gmaps: "https://www.google.com/maps/dir/Husavik+Iceland/Lake+Myvatn+Iceland/Jardbadin+Myvatn+Iceland/Vindbeljgarfjall+Iceland/Modrudalur+Iceland",
+    spots: [
+      { name: "Hot Spring Shower (Mývatn area)", coords: [65.610, -17.000], icon: "🚿", badge: "must" },
+      { name: "Earth Lagoon Mývatn (Jarðböðin)", coords: [65.637, -17.028], icon: "♨️", badge: "must" },
+      { name: "Vindbeljgarfjall", coords: [65.602, -17.027], icon: "⛰️", badge: "must" },
+      { name: "Campground Fjalladyrd / Möðrudalur", coords: [65.357, -15.975], icon: "⛺", badge: "camp" }
+    ]
+  },
+  {
+    date: "Jun 19",
+    label: "Day 6 — ▶ East",
+    title: "Borgarfjörður Eystri → Studlagil → Egilsstaðir",
+    color: "#f97316",
+    camp: "Guesthouse Svartiskógur / Egilsstaðir",
+    campCoords: [65.267, -14.395],
+    gmaps: "https://www.google.com/maps/dir/Modrudalur+Iceland/Borgarfjordur+Eystri+Iceland/Studlagil+Canyon+Iceland/Egilsstadir+Iceland",
+    spots: [
+      { name: "Borgarfjarðarbrú + Borgarfjörður Eystri harbour (puffins)", coords: [65.517, -13.817], icon: "🐦", badge: "must" },
+      { name: "Studlagil Canyon", coords: [65.217, -14.533], icon: "🏞️", badge: null },
+      { name: "Guesthouse Svartiskógur / Egilsstaðir camp", coords: [65.267, -14.395], icon: "⛺", badge: "camp" }
+    ]
+  },
+  {
+    date: "Jun 20",
+    label: "Day 7 — ▼ South (long day!)",
+    title: "Stokksnes → Diamond Beach → 🌋 Lava Show → Hella",
+    color: "#ef4444",
+    camp: "Gaddstadaflatir camping (Hella)",
+    campCoords: [63.830, -20.390],
+    gmaps: "https://www.google.com/maps/dir/Egilsstadir+Iceland/Stokksnes+Iceland/Jokulsarlon+Iceland/Diamond+Beach+Iceland/Skaftafell+Iceland/Svinafellsjokull+Iceland/Reynisfjall+Iceland/Vik+i+Myrdal+Iceland/Hella+Iceland",
+    longDay: true,
+    spots: [
+      { name: "Stokksnes / Vestrahorn", coords: [64.236, -14.972], icon: "🏔️", badge: null },
+      { name: "Jökulsárlón Glacier Lagoon", coords: [64.048, -16.178], icon: "🧊", badge: null },
+      { name: "Diamond Beach", coords: [64.044, -16.173], icon: "💎", badge: "must" },
+      { name: "Svínafellsjökull Glacier", coords: [63.995, -16.860], icon: "🏔️", badge: "must" },
+      { name: "Skaftafell", coords: [63.998, -16.976], icon: "🌲", badge: "must" },
+      { name: "Reynisfjall Observation Deck", coords: [63.403, -19.046], icon: "👁️", badge: "must" },
+      { name: "Reynisfjara Black Sand Beach", coords: [63.404, -18.999], icon: "🏖️", badge: null },
+      { name: "🌋 LAVA SHOW VÍK — book ahead!", coords: [63.419, -19.003], icon: "🌋", badge: "must" },
+      { name: "Gaddstadaflatir camping — Hella", coords: [63.830, -20.390], icon: "⛺", badge: "camp" }
+    ]
+  },
+  {
+    date: "Jun 21",
+    label: "Day 8 — ↩ Back to Keflavik",
+    title: "South Coast → Golden Circle → Keflavik 21:30",
+    color: "#a855f7",
+    camp: null,
+    campCoords: null,
+    gmaps: "https://www.google.com/maps/dir/Hella+Iceland/Seljalandsfoss+Iceland/Skogafoss+Iceland/Selfoss+Iceland/Reykjavik+Iceland/Keflavik+International+Airport",
+    spots: [
+      { name: "Seljalandsfoss Waterfall", coords: [63.616, -19.990], icon: "💧", badge: null },
+      { name: "Skógafoss Waterfall", coords: [63.532, -19.511], icon: "💧", badge: null },
+      { name: "Selfoss + Sauðafoss", coords: [63.934, -21.005], icon: "💧", badge: "must" },
+      { name: "Fjaðrárgljúfur Canyon (if time)", coords: [63.780, -18.173], icon: "🏞️", badge: null },
+      { name: "Reykjavik (quick stop)", coords: [64.142, -21.926], icon: "🏙️", badge: null },
+      { name: "Keflavik Airport — return camper 21:30", coords: [63.985, -22.606], icon: "✈️", badge: null }
+    ]
+  }
+];
+
+// ── Map ──────────────────────────────────────────────────────────────────────
+const map = L.map('map', { zoomControl: true }).setView([65.2, -19.5], 6);
+
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+  attribution: '© OpenStreetMap © CARTO',
+  subdomains: 'abcd',
+  maxZoom: 19
+}).addTo(map);
+
+// Draw route polyline through all spots in order
+const routeCoords = days.flatMap(d => d.spots.map(s => s.coords));
+L.polyline(routeCoords, {
+  color: '#7dd3fc',
+  weight: 2,
+  opacity: 0.4,
+  dashArray: '6 5'
+}).addTo(map);
+
+// Camp-to-camp connector (thicker)
+const campCoords = days.filter(d => d.campCoords).map(d => d.campCoords);
+L.polyline(campCoords, {
+  color: '#22c55e',
+  weight: 1.5,
+  opacity: 0.25,
+}).addTo(map);
+
+// Markers
+const allMarkers = [];
+days.forEach((day, di) => {
+  const markers = [];
+  day.spots.forEach(spot => {
+    const isCamp = spot.badge === 'camp';
+    const isKey = spot.name.includes('LAVA SHOW') || spot.name.includes('WHALE WATCHING');
+    const markerColor = isCamp ? '#22c55e' : day.color;
+    const size = isKey ? 18 : isCamp ? 14 : 10;
+
+    const html = `<div style="
+      width:${size}px; height:${size}px;
+      background:${markerColor};
+      border:2px solid rgba(255,255,255,${isKey ? 0.9 : 0.5});
+      border-radius:50%;
+      box-shadow:0 0 ${isKey ? '10px 4px' : '4px 1px'} ${markerColor};
+    "></div>`;
+
+    const marker = L.marker(spot.coords, {
+      icon: L.divIcon({ html, className: '', iconSize: [size, size], iconAnchor: [size/2, size/2] })
+    }).addTo(map);
+
+    marker.bindPopup(`
+      <div style="font-family:sans-serif;font-size:13px;min-width:170px">
+        <div style="color:${day.color};font-weight:700;margin-bottom:3px">${day.date} — ${day.label}</div>
+        <div>${spot.icon} ${spot.name}</div>
+      </div>
+    `);
+    markers.push(marker);
+  });
+  allMarkers.push(markers);
+});
+
+// ── Sidebar ──────────────────────────────────────────────────────────────────
+const container = document.getElementById('day-cards');
+
+days.forEach((day, di) => {
+  const card = document.createElement('div');
+  card.className = 'day-card' + (di === 0 ? ' active' : '');
+
+  const spotItems = day.spots.map(s => {
+    let badge = '';
+    if (s.badge === 'must') badge = `<span class="badge badge-must">MUST</span>`;
+    else if (s.badge === 'camp') badge = `<span class="badge badge-camp">CAMP ✓</span>`;
+    return `<li><span class="spot-icon">${s.icon}</span><span class="spot-name">${s.name}</span>${badge}</li>`;
+  }).join('');
+
+  const campBlock = day.camp
+    ? `<div class="camp-label">🏕 Tonight: <span>${day.camp}</span></div>`
+    : `<div class="camp-label" style="background:#1c1407;border-color:#78350f;color:#fcd34d">🏠 Return to Keflavik (21:30)</div>`;
+
+  const longDayNote = day.longDay
+    ? `<div class="long-day-note">⚠️ Long driving day (~500 km). Iceland's midnight sun makes it doable — start early!</div>`
+    : '';
+
+  card.innerHTML = `
+    <div class="day-header">
+      <div class="day-dot" style="background:${day.color}"></div>
+      <div class="day-meta">
+        <div class="day-title">${day.title}</div>
+        <div class="day-subtitle">${day.label}</div>
+      </div>
+      <div class="day-date">${day.date}</div>
+    </div>
+    <div class="day-body">
+      <ul class="spot-list">${spotItems}</ul>
+      ${longDayNote}
+      ${campBlock}
+      <a class="gmaps-day" href="${day.gmaps}" target="_blank">🗺️ Open in Google Maps</a>
+    </div>
+  `;
+
+  card.querySelector('.day-header').addEventListener('click', () => {
+    document.querySelectorAll('.day-card').forEach(c => c.classList.remove('active'));
+    card.classList.add('active');
+    const coords = day.spots.map(s => s.coords);
+    if (coords.length > 0) {
+      map.flyToBounds(L.latLngBounds(coords), { padding: [60, 60], duration: 0.7 });
+    }
+    allMarkers.forEach((ms, mdi) => ms.forEach(m => m.setOpacity(mdi === di ? 1 : 0.15)));
+  });
+
+  card.querySelector('.day-body')?.querySelectorAll('a').forEach(a => a.addEventListener('click', e => e.stopPropagation()));
+
+  container.appendChild(card);
+});
+</script>
+</body>
+</html>
